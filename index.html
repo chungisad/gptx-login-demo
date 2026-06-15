@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GPT X Technologies — Sign in</title>
+<style>
+  :root{
+    --bg1:#1f2a52; --bg2:#3b2566; --card:#ffffff; --ink:#1d2433;
+    --muted:#7a8499; --line:#e3e7f0; --accent:#4f46e5; --accent2:#6d5efc;
+    --ok:#16a34a; --bad:#dc2626; --warn:#b45309; --warnbg:#fff4e0;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(135deg,var(--bg1),var(--bg2));
+    min-height:100vh;
+    display:flex; flex-direction:column;
+  }
+  /* fake status banner */
+  .status-bar{
+    background:var(--warnbg); color:var(--warn);
+    font-size:13px; text-align:center; padding:8px 12px;
+    border-bottom:1px solid #f0d8a8; letter-spacing:.2px;
+  }
+  .status-bar b{font-weight:700}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;
+    background:var(--bad);margin-right:6px;vertical-align:middle;
+    animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:.25}}
+
+  .page{flex:1; display:flex; align-items:center; justify-content:center; padding:32px 16px}
+
+  .login-card{
+    width:100%; max-width:400px; background:var(--card);
+    border-radius:18px; padding:36px 34px 26px;
+    box-shadow:0 30px 60px -20px rgba(10,12,30,.55);
+    animation:cardIn .5s ease;
+  }
+  @keyframes cardIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  .brand{text-align:center; margin-bottom:26px}
+  .logo{
+    width:54px;height:54px;margin:0 auto 12px;border-radius:14px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#fff;font-weight:800;font-size:28px;line-height:54px;
+    box-shadow:0 8px 20px -6px rgba(79,70,229,.6);
+  }
+  .brand h1{font-size:20px;margin:0;letter-spacing:-.2px}
+  .tagline{font-size:12.5px;color:var(--muted);margin:4px 0 0}
+
+  form{display:block}
+  label.field-label{display:block;font-size:13px;font-weight:600;margin:16px 0 6px}
+  .input{
+    width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;
+    font-size:15px;outline:none;transition:border .15s, box-shadow .15s;background:#fbfcff;
+  }
+  .input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,70,229,.15);background:#fff}
+  .pw-wrap{position:relative}
+  .pw-wrap .input{padding-right:64px}
+  .toggle{
+    position:absolute;right:8px;top:50%;transform:translateY(-50%);
+    border:none;background:transparent;color:var(--accent);font-size:13px;
+    font-weight:600;cursor:pointer;padding:6px 8px;border-radius:8px;
+  }
+  .toggle:hover{background:#eef0ff}
+  .hint{display:block;min-height:16px;font-size:12px;margin-top:6px}
+  .hint.ok{color:var(--ok)} .hint.bad{color:var(--bad)}
+
+  .row{display:flex;align-items:center;justify-content:space-between;margin:14px 0 18px;font-size:13px}
+  .remember{display:flex;align-items:center;gap:7px;color:var(--muted);cursor:pointer}
+  .remember input{width:15px;height:15px;accent-color:var(--accent)}
+  .link{color:var(--accent);text-decoration:none;font-weight:600}
+  .link:hover{text-decoration:underline}
+
+  .btn{
+    width:100%;padding:13px;border:none;border-radius:10px;cursor:pointer;
+    font-size:15px;font-weight:700;color:#fff;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 12px 24px -10px rgba(79,70,229,.7);
+    transition:transform .08s, filter .15s;
+  }
+  .btn:hover{filter:brightness(1.05)}
+  .btn:active{transform:translateY(1px)}
+  .btn[disabled]{opacity:.75;cursor:progress}
+
+  .signup{text-align:center;font-size:13px;color:var(--muted);margin:18px 0 4px}
+  .build{
+    text-align:center;font-size:11px;color:#aeb6c7;margin:14px 0 0;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  .build .svc{color:var(--bad)}
+
+  /* spinner overlay */
+  .overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:50}
+  .overlay.show{display:flex}
+  #spinner{background:rgba(15,18,38,.78);backdrop-filter:blur(3px)}
+  .spin-box{color:#fff;text-align:center;font-size:15px}
+  .spinner{
+    width:46px;height:46px;border-radius:50%;margin:0 auto 16px;
+    border:4px solid rgba(255,255,255,.25);border-top-color:#fff;
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* crash screen */
+  #crash{background:#0b0e16;flex-direction:column;color:#e6e8ef;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    padding:28px;text-align:left;overflow:auto}
+  .crash-inner{max-width:680px;width:100%;margin:auto}
+  .crash-badge{
+    display:inline-block;background:var(--bad);color:#fff;font-weight:800;
+    font-size:12px;letter-spacing:2px;padding:5px 12px;border-radius:6px;
+    margin-bottom:18px;animation:glitch 1.4s infinite}
+  @keyframes glitch{
+    0%,100%{transform:translate(0,0)}
+    92%{transform:translate(0,0)}
+    93%{transform:translate(-2px,1px)}
+    94%{transform:translate(2px,-1px)}
+    95%{transform:translate(-1px,0)}
+    96%{transform:translate(0,0)}
+  }
+  .crash-title{font-size:20px;color:#ff6b6b;margin:0 0 6px;font-weight:700}
+  .crash-msg{font-size:14px;color:#ffd9d9;margin:0 0 20px}
+  .trace{
+    background:#11151f;border:1px solid #232a3a;border-left:3px solid var(--bad);
+    border-radius:8px;padding:16px 18px;font-size:13px;line-height:1.85;
+    color:#9aa3b8;white-space:pre-wrap;overflow:auto}
+  .trace .at{color:#6f7891}
+  .trace .fn{color:#cdd3e3}
+  .trace .file{color:#7aa2ff}
+  .trace .flag{color:#ffb454}
+  .crash-meta{font-size:12px;color:#5c6478;margin:16px 0 22px}
+  .crash-actions{display:flex;gap:12px;flex-wrap:wrap}
+  .crash-actions button{
+    font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;
+    border-radius:8px;padding:10px 18px;border:1px solid #2a3344;background:#171c28;color:#e6e8ef}
+  .crash-actions button.primary{background:var(--bad);border-color:var(--bad);color:#fff}
+  .crash-actions button:hover{filter:brightness(1.15)}
+
+  /* toast */
+  #toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:#1b2030;color:#fff;font-size:13px;padding:11px 16px;border-radius:10px;
+    box-shadow:0 12px 30px -8px rgba(0,0,0,.6);opacity:0;pointer-events:none;
+    transition:opacity .2s, transform .2s;z-index:60;max-width:90vw;
+    border-left:3px solid var(--bad);font-family:ui-monospace,Menlo,Consolas,monospace}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* page jitter used on crash build-up */
+  .jitter{animation:jit .12s 4}
+  @keyframes jit{25%{transform:translate(1px,-1px)}75%{transform:translate(-1px,1px)}}
+</style>
+</head>
+<body>
+  <div class="status-bar"><span class="dot"></span><b>System status: Degraded</b> — login-service reporting intermittent failures</div>
+
+  <main class="page" id="page">
+    <div class="login-card" id="card">
+      <div class="brand">
+        <div class="logo">X</div>
+        <h1>GPT X Technologies</h1>
+        <p class="tagline">Innovative Digital Solutions</p>
+      </div>
+
+      <form id="loginForm" novalidate>
+        <label class="field-label" for="email">Email address</label>
+        <input class="input" type="email" id="email" placeholder="you@company.com" autocomplete="username" />
+        <span class="hint" id="emailHint"></span>
+
+        <label class="field-label" for="password">Password</label>
+        <div class="pw-wrap">
+          <input class="input" type="password" id="password" placeholder="••••••••" autocomplete="current-password" />
+          <button class="toggle" type="button" id="togglePw">show</button>
+        </div>
+        <span class="hint" id="pwHint"></span>
+
+        <div class="row">
+          <label class="remember"><input type="checkbox" id="remember" /> Remember me</label>
+          <a href="#" class="link" id="forgot">Forgot password?</a>
+        </div>
+
+        <button class="btn" type="submit" id="loginBtn">Log in</button>
+      </form>
+
+      <p class="signup">Don't have an account? <a href="#" class="link" id="signup">Sign up</a></p>
+      <p class="build">build v0.0.1-alpha · commit a3f9c2 · login-service <span class="svc">● down</span></p>
+    </div>
+  </main>
+
+  <!-- spinner -->
+  <div class="overlay" id="spinner">
+    <div class="spin-box">
+      <div class="spinner"></div>
+      <div id="spinMsg">Authenticating…</div>
+    </div>
+  </div>
+
+  <!-- crash screen -->
+  <div class="overlay" id="crash">
+    <div class="crash-inner">
+      <span class="crash-badge">FATAL ERROR</span>
+      <h2 class="crash-title">Application has crashed</h2>
+      <p class="crash-msg" id="crashMsg"></p>
+      <div class="trace" id="trace"></div>
+      <p class="crash-meta" id="crashMeta"></p>
+      <div class="crash-actions">
+        <button class="primary" id="reloadBtn">⟳ Reload application</button>
+        <button id="reportBtn">Report bug</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var crashCount = 0;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var email = $("email"), pw = $("password"), emailHint = $("emailHint"),
+      pwHint = $("pwHint"), form = $("loginForm"), loginBtn = $("loginBtn"),
+      spinner = $("spinner"), spinMsg = $("spinMsg"), crash = $("crash"),
+      crashMsg = $("crashMsg"), trace = $("trace"), crashMeta = $("crashMeta"),
+      toast = $("toast");
+
+  // --- noisy console errors, so anyone with devtools open sees the mess
+  console.error("Uncaught TypeError: Cannot read properties of undefined (reading 'authToken')");
+  console.warn("[login-service] healthcheck failed: 503 Service Unavailable");
+  console.error("[payment-gateway] blocked: waiting on login module (owner: unassigned)");
+
+  var toastTimer;
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove("show"); }, 2600);
+  }
+
+  // --- BUG 1: email validation logic is inverted
+  email.addEventListener("input", function(){
+    var v = email.value.trim();
+    var looksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+    if(v === ""){ emailHint.textContent = ""; emailHint.className = "hint"; return; }
+    // inverted on purpose — valid emails are rejected, junk is accepted
+    if(looksValid){
+      emailHint.textContent = "✗ Please enter a valid email address";
+      emailHint.className = "hint bad";
+    } else {
+      emailHint.textContent = "✓ Looks good";
+      emailHint.className = "hint ok";
+    }
+  });
+
+  // --- BUG 2: show/hide password throws (function "not defined")
+  $("togglePw").addEventListener("click", function(){
+    console.error("Uncaught ReferenceError: showPassword is not defined at togglePw (login.js:54)");
+    pwHint.textContent = "⚠ Uncaught ReferenceError: showPassword is not defined";
+    pwHint.className = "hint bad";
+    showToast("ReferenceError: showPassword is not defined");
+  });
+
+  // --- BUG 3: remember-me unchecks itself
+  $("remember").addEventListener("change", function(e){
+    var box = e.target;
+    showToast("TODO: 'Remember me' not implemented");
+    setTimeout(function(){ box.checked = false; }, 350);
+  });
+
+  // --- BUG 4: dead links
+  $("forgot").addEventListener("click", function(e){
+    e.preventDefault();
+    showToast("404 — /reset-password not found");
+  });
+  $("signup").addEventListener("click", function(e){
+    e.preventDefault();
+    showToast("500 — signup service unavailable");
+  });
+
+  // --- the headline bug: submit always crashes
+  var messages = [
+    "Cannot read properties of undefined (reading 'authToken')",
+    "Maximum call stack size exceeded",
+    "NetworkError: failed to reach login-service (503)",
+    "TypeError: session.user is not a function"
+  ];
+
+  function buildTrace(){
+    return ''
+      + '<span class="at">at</span> <span class="fn">LoginController.authenticate</span> (<span class="file">login.js:142:28</span>)\n'
+      + '<span class="at">at</span> <span class="fn">HTMLFormElement.onSubmit</span> (<span class="file">login.js:88:14</span>)\n'
+      + '<span class="at">at</span> <span class="fn">AuthService.verifyCredentials</span> (<span class="file">auth.js:37:11</span>)\n'
+      + '<span class="at">at</span> <span class="fn">PaymentGateway.init</span> (<span class="file">payment-gateway.js:31:9</span>) <span class="flag">// blocked: waiting on login</span>\n'
+      + '<span class="at">at</span> <span class="fn">app.bootstrap</span> (<span class="file">main.js:17:5</span>)';
+  }
+
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    loginBtn.disabled = true;
+    spinMsg.textContent = "Authenticating…";
+    spinner.classList.add("show");
+
+    setTimeout(function(){ spinMsg.textContent = "Verifying credentials…"; }, 900);
+    setTimeout(function(){ spinMsg.textContent = "Connecting to login-service…"; }, 1700);
+
+    setTimeout(function(){
+      // brief jitter for drama
+      document.getElementById("page").classList.add("jitter");
+    }, 2200);
+
+    setTimeout(function(){
+      spinner.classList.remove("show");
+      doCrash();
+    }, 2600);
+  });
+
+  function doCrash(){
+    crashCount++;
+    var msg = messages[(crashCount - 1) % messages.length];
+    console.error("Uncaught TypeError: " + msg);
+    crashMsg.textContent = "Uncaught TypeError: " + msg;
+    trace.innerHTML = buildTrace();
+    crashMeta.textContent = "The application crashed during authentication. (crash #" + crashCount
+      + " this session) · login-service unreachable · no owner assigned";
+    loginBtn.disabled = false;
+    crash.classList.add("show");
+  }
+
+  $("reloadBtn").addEventListener("click", function(){
+    crash.classList.remove("show");
+    document.getElementById("page").classList.remove("jitter");
+    showToast("Reloaded — but the bug is still here");
+  });
+  $("reportBtn").addEventListener("click", function(){
+    showToast("Bug tracker offline · nobody is assigned to this");
+  });
+})();
+</script>
+</body>
+</html>
